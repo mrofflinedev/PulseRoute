@@ -1,0 +1,67 @@
+/* Clinical Medical Palette */
+.bg-clinical {
+  background-color: #f4f8fb;
+}
+
+.bg-medical-navy {
+  background-color: #0f4c81 !important;
+}
+
+.bg-medical-teal {
+  background-color: #0d9488 !important;
+}
+
+.text-medical-navy {
+  color: #0f4c81 !important;
+}
+
+.text-medical-teal {
+  color: #0d9488 !important;
+}
+
+.border-medical-teal {
+  border-color: #0d9488 !important;
+}
+
+/* Full-viewport height map container below the 60px top navbar */
+.map-container-full {
+  height: calc(100vh - 60px);
+  width: 100%;
+  z-index: 1;
+}
+
+/* Custom pulsing beacon for active emergency incidents on Leaflet */
+.pulse-pin {
+  width: 18px;
+  height: 18px;
+  background-color: #dc2626;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(220, 38, 38, 0.85);
+  animation: pulseAlert 1.5s infinite ease-out;
+}
+
+@keyframes pulseAlert {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.8);
+  }
+  70% {
+    box-shadow: 0 0 0 18px rgba(220, 38, 38, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+  }
+}
+
+/* Clean scrollable clinical sidebar */
+.sidebar-scroll {
+  height: calc(100vh - 60px);
+  overflow-y: auto;
+}
+
+.hospital-popup-img {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 6px;
+}
