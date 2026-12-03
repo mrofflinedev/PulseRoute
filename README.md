@@ -45,7 +45,7 @@ Instead of paramedics transporting critical patients to overcrowded clinics with
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com
+git clone https://github.com/mrofflinedev/PulseRoute
 cd PulseRoute
 ```
 
