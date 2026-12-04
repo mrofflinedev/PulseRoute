@@ -4,13 +4,13 @@ from django.contrib.auth.models import AbstractUser
 
 class User(AbstractUser):
     ROLE_CHOICES = [
-        ('admin', 'HOSPITAL ADMIN'),
-        ('dispatcher', 'DISPATCHER'),
-        ('paramedic', 'PARAMEDIC'),
+        ('HOSPITAL_ADMIN', 'Hospital Admin'),
+        ('DISPATCHER', 'Dispatcher'),
+        ('PARAMEDIC', 'Paramedic'),
     ]
 
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='dispatcher')
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='DISPATCHER')
     phone_number = models.CharField(max_length=15, blank=True)   
 
-def __str__(self):
-    return f"{self.username} ({self.role})"
+    def __str__(self):
+        return f"{self.username} ({self.role})"

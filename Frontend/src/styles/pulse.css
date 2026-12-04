@@ -1,6 +1,8 @@
-/* Clinical Medical Palette */
+/* =========================================================
+   PulseRoute Clinical Healthcare & Emergency Palette
+   ========================================================= */
 .bg-clinical {
-  background-color: #f4f8fb;
+  background-color: #f4f8fb !important;
 }
 
 .bg-medical-navy {
@@ -23,14 +25,23 @@
   border-color: #0d9488 !important;
 }
 
-/* Full-viewport height map container below the 60px top navbar */
+/* =========================================================
+   Full-Viewport Leaflet Map & Clinical Sidebar Layout
+   ========================================================= */
 .map-container-full {
   height: calc(100vh - 60px);
   width: 100%;
   z-index: 1;
 }
 
-/* Custom pulsing beacon for active emergency incidents on Leaflet */
+.sidebar-scroll {
+  height: calc(100vh - 60px);
+  overflow-y: auto;
+}
+
+/* =========================================================
+   Pulsing Emergency Beacon for Active Map Incidents
+   ========================================================= */
 .pulse-pin {
   width: 18px;
   height: 18px;
@@ -53,15 +64,27 @@
   }
 }
 
-/* Clean scrollable clinical sidebar */
-.sidebar-scroll {
-  height: calc(100vh - 60px);
-  overflow-y: auto;
-}
-
+/* =========================================================
+   Hospital Map Popup & Leaflet Controls Polish
+   ========================================================= */
 .hospital-popup-img {
   width: 100%;
   height: 110px;
   object-fit: cover;
   border-radius: 6px;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(15, 76, 129, 0.18);
+}
+
+/* Subtle medical scrollbar for sidebars */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
 }

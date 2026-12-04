@@ -17,11 +17,13 @@ def calculate_haversine_km(lat1, lon1, lat2, lon2):
 
 def get_osrm_route(start_lat, start_lng, end_lat, end_lng):
     url = (
-        f"http://project-osrm.org"
-        f"{start_lng},{start_lat};{end_lng},{end_lat}?overview=full&geometries=geojson"
+        "https://router.project-osrm.org/"
+        f"route/v1/driving/{start_lng},{start_lat};{end_lng},{end_lat}"
+        "?overview=full&geometries=geojson"
     )
     try:
         response = requests.get(url, timeout=4)
+        response.raise_for_status()
         data = response.json()
         if data.get("code") == "Ok" and data.get("routes"):
             route = data["routes"][0]
@@ -42,12 +44,11 @@ def get_osrm_route(start_lat, start_lng, end_lat, end_lng):
 def match_and_lock_hospital(incident, vitals_dict):
     with transaction.atomic():
         if incident.severity == 'CRITICAL':
-            candidates = Hospital.objects.filter(available_icu_beds__gt=0)
+            candidates = Hospital.objects.select_for_update().filter(available_icu_beds__gt=0)
+        elif incident.severity == 'MODERATE':
+            candidates = Hospital.objects.select_for_update().filter(available_general_beds__gt=0)
         else:
-            candidates = Hospital.objects.filter(available_general_beds__gt=0)
-
-        if not candidates.exists():
-            candidates = Hospital.objects.all()
+            candidates = Hospital.objects.select_for_update().none()
 
         best_hospital = None
         best_eta = float('inf')
@@ -66,9 +67,10 @@ def match_and_lock_hospital(incident, vitals_dict):
         if best_hospital:
             if incident.severity == 'CRITICAL' and best_hospital.available_icu_beds > 0:
                 best_hospital.available_icu_beds -= 1
-            elif best_hospital.available_general_beds > 0:
+                best_hospital.save(update_fields=['available_icu_beds'])
+            elif incident.severity == 'MODERATE' and best_hospital.available_general_beds > 0:
                 best_hospital.available_general_beds -= 1
-            best_hospital.save()
+                best_hospital.save(update_fields=['available_general_beds'])
 
         incident.patient_vitals = vitals_dict
         incident.destination_hospital = best_hospital

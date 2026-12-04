@@ -15,7 +15,11 @@ class TrackingConsumer(AsyncWebsocketConsumer):
         await self.send(text_data=json.dumps(payload))
         
     async def receive(self, text_data):
-        data = json.loads(text_data)
+        try:
+            data = json.loads(text_data)
+        except json.JSONDecodeError:
+            await self.send(text_data=json.dumps({'event': 'INVALID_PAYLOAD'}))
+            return
         await self.channel_layer.group_send(
             self.room_group_name,
             {
