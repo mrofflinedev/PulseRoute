@@ -1,117 +1,18 @@
-/* =========================================================
-   PulseRoute Modern Enterprise EMS Theme
-   ========================================================= */
-body {
-  background-color: #f7fafa;
-  color: #0f172a;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-
-.bg-canvas {
-  background-color: #f7fafa;
-}
-
-/* Deep Forest-Teal Left Sidebar */
-.sidebar-forest {
-  width: 245px;
-  min-height: 100vh;
-  background-color: #112f2c;
-  color: #e2e8f0;
-  flex-shrink: 0;
-}
-
-.sidebar-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  color: #94a3b8;
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: all 0.15s ease;
-}
-
-.sidebar-nav-item:hover {
-  background-color: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
-}
-
-.sidebar-nav-item.active {
-  background-color: #1e4642;
-  color: #ffffff;
-  font-weight: 600;
-}
-
-/* Primary Teal Action Button */
-.btn-forest-teal {
-  background-color: #0f766e;
-  border-color: #0f766e;
-  color: #ffffff;
-  border-radius: 10px;
-  font-weight: 600;
-}
-
-.btn-forest-teal:hover {
-  background-color: #0d5e58;
-  border-color: #0d5e58;
-  color: #ffffff;
-}
-
-/* Clean Enterprise Cards */
-.saas-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
-}
-
-.kpi-icon-box {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background-color: #f0fdfa;
-  color: #0f766e;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Map Container inside Card */
-.map-container-full {
-  height: 490px;
-  width: 100%;
-  border-radius: 10px;
-  z-index: 1;
-}
-
-/* Pulsing Emergency Beacon */
-.pulse-pin {
-  width: 18px;
-  height: 18px;
-  background-color: #dc2626;
-  border: 3px solid #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 0 12px rgba(220, 38, 38, 0.85);
-  animation: pulseAlert 1.5s infinite ease-out;
-}
-
-@keyframes pulseAlert {
-  0% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.8);
-  }
-  70% {
-    box-shadow: 0 0 0 18px rgba(220, 38, 38, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
-  }
-}
-
-.hospital-popup-img {
-  width: 100%;
-  height: 105px;
-  object-fit: cover;
-  border-radius: 6px;
+body { background-color: #f7fafa; color: #0f172a; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+.bg-canvas { background-color: #f7fafa; }
+.sidebar-forest { width: 245px; min-height: 100vh; background-color: #112f2c; color: #e2e8f0; flex-shrink: 0; }
+.sidebar-nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; color: #94a3b8; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: all 0.15s ease; }
+.sidebar-nav-item:hover { background-color: rgba(255, 255, 255, 0.06); color: #ffffff; }
+.sidebar-nav-item.active { background-color: #1e4642; color: #ffffff; font-weight: 600; }
+.btn-forest-teal { background-color: #0f766e; border-color: #0f766e; color: #ffffff; border-radius: 10px; font-weight: 600; }
+.btn-forest-teal:hover { background-color: #0d5e58; border-color: #0d5e58; color: #ffffff; }
+.saas-card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); }
+.kpi-icon-box { width: 34px; height: 34px; border-radius: 8px; background-color: #f0fdfa; color: #0f766e; display: flex; align-items: center; justify-content: center; }
+.map-container-full { height: 490px; width: 100%; border-radius: 10px; z-index: 1; }
+.pulse-pin { width: 18px; height: 18px; background-color: #dc2626; border: 3px solid #ffffff; border-radius: 50%; box-shadow: 0 0 12px rgba(220, 38, 38, 0.85); animation: pulseAlert 1.5s infinite ease-out; }
+@keyframes pulseAlert { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.8); } 70% { box-shadow: 0 0 0 18px rgba(220, 38, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
+.hospital-popup-img { width: 100%; height: 105px; object-fit: cover; border-radius: 6px; }
+@media (max-width: 991.98px) {
+  .bg-canvas > .flex-grow-1 { padding-top: 54px; }
+  .map-container-full { height: 340px; }
 }
