@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, BedDouble, PlusCircle, Siren, UserCheck } from 'lucide-react';
+import { Building2, BedDouble, PlusCircle, Siren, Activity, UserCheck, Bell } from 'lucide-react';
 import api from '../services/api';
 import { connectTrackingSocket } from '../services/socket';
-import Navbar from '../components/Navbar';
+import Sidebar from '../components/Sidebar';
 
 export default function HospitalER() {
   const navigate = useNavigate();
@@ -13,7 +13,7 @@ export default function HospitalER() {
   const [wsConnected, setWsConnected] = useState(false);
 
   const username = localStorage.getItem('username') || 'er_homabay';
-  const role = localStorage.getItem('role') || 'HOSPITAL_ADMIN';
+  const role = localStorage.getItem('role') || 'Hospital Admin';
 
   const fetchAllData = useCallback(async () => {
     try {
@@ -23,22 +23,14 @@ export default function HospitalER() {
       ]);
       setHospitals(hospRes.data);
       setIncidents(incRes.data);
-    } catch (error) {
-      console.error('Error loading hospital ER telemetry:', error);
-      console.error('Error loading hospital ER telemetry:', err);
+    } catch (err) {
+      console.error('Error loading ER telemetry:', err);
     }
   }, []);
 
   useEffect(() => {
     fetchAllData();
-
-    const socket = connectTrackingSocket(
-      () => {
-        fetchAllData();
-      },
-      (status) => setWsConnected(status)
-    );
-
+    const socket = connectTrackingSocket(() => fetchAllData(), (s) => setWsConnected(s));
     return () => socket.close();
   }, [fetchAllData]);
 
@@ -56,246 +48,165 @@ export default function HospitalER() {
     navigate('/');
   };
 
-  const activeHospital =
-    hospitals.find((h) => h.id === Number(selectedHospitalId)) || hospitals[0] || null;
-
-  const incomingTransfers = activeHospital
-    ? incidents.filter((inc) => inc.destination_hospital === activeHospital.id)
-    : [];
+  const hosp = hospitals.find((h) => h.id === Number(selectedHospitalId)) || hospitals[0] || null;
+  const transfers = hosp ? incidents.filter((i) => i.destination_hospital === hosp.id) : [];
+  const icuPct = hosp?.total_icu_beds > 0 ? (hosp.available_icu_beds / hosp.total_icu_beds) * 100 : 0;
+  const wardPct = hosp?.total_general_beds > 0 ? (hosp.available_general_beds / hosp.total_general_beds) * 100 : 0;
 
   return (
-    <div className="d-flex flex-column min-vh-100 bg-clinical">
-      <Navbar role={role} username={username} wsConnected={wsConnected} onLogout={handleLogout} />
+    <div className="d-flex min-vh-100 bg-canvas">
+      <Sidebar onLogout={handleLogout} />
 
-      <div className="container py-4">
-        {/* Facility Header & Hospital Switcher */}
-        <div className="card border-0 shadow-sm mb-4">
-          <div className="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div className="d-flex align-items-center gap-3">
-              <div className="bg-medical-navy text-white p-3 rounded">
-                <Building2 size={28} />
-              </div>
-              <div>
-                <span className="badge bg-medical-teal mb-1">ER Triage & Bed Telemetry Station</span>
-                <h4 className="fw-bold text-medical-navy mb-0">
-                  {activeHospital ? activeHospital.name : 'Loading Facility...'}
-                </h4>
-                <div className="text-muted small">
-                  {activeHospital?.location_name} — Real-Time Atomic Bed Inventory
-                </div>
-              </div>
-            </div>
+      <div className="flex-grow-1 d-flex flex-column">
+        <header className="bg-white border-bottom px-4 d-flex align-items-center justify-content-between" style={{ height: '60px' }}>
+          <div className="small">
+            <span className="fw-semibold text-dark">Hospital network</span>
+            <span className="text-muted mx-2">/</span>
+            <span className="text-muted">ER triage & bed inventory</span>
+          </div>
 
-            <div style={{ minWidth: '280px' }}>
-              <label className="form-label small fw-semibold text-muted mb-1">
-                Inspect Regional Referral Facility
-              </label>
-              <select
-                className="form-select form-select-sm"
-                value={selectedHospitalId}
-                onChange={(e) => setSelectedHospitalId(Number(e.target.value))}
-              >
-                {hospitals.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name} (ICU: {h.available_icu_beds}/{h.total_icu_beds})
-                  </option>
-                ))}
-              </select>
+          <div className="d-flex align-items-center gap-3">
+            <span className="badge bg-light text-secondary border fw-normal">Live workspace</span>
+            <span className="badge" style={{ backgroundColor: wsConnected ? '#ecfdf5' : '#fef3c7', color: wsConnected ? '#059669' : '#d97706' }}>
+              ● {wsConnected ? 'Live sync' : 'Reconnecting'}
+            </span>
+            <Bell size={18} className="text-muted" />
+            <div className="d-flex align-items-center gap-2 border-start ps-3">
+              <div className="rounded-circle d-flex align-items-center justify-content-center fw-bold small" style={{ width: '32px', height: '32px', backgroundColor: '#ccfbf1', color: '#0f766e' }}>
+                {username.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="lh-1">
+                <div className="small fw-semibold text-dark">{username}</div>
+                <div className="text-muted text-capitalize" style={{ fontSize: '0.72rem' }}>{role}</div>
+              </div>
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* Live Bed Inventory & Specialist Status */}
-        {activeHospital && (
-          <div className="row g-4 mb-4">
-            {/* ICU Beds Card */}
-            <div className="col-md-4">
-              <div className="card border-0 shadow-sm h-100">
-                <div className="card-body">
+        <main className="p-4 flex-grow-1">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+              <h3 className="fw-bold text-dark mb-1">{hosp ? hosp.name : 'Hospital ER telemetry'}</h3>
+              <p className="text-muted small mb-0">{hosp?.location_name} · Atomic bed inventory & pre-arrival feed</p>
+            </div>
+            <select className="form-select form-select-sm fw-medium" style={{ width: '290px' }} value={selectedHospitalId} onChange={(e) => setSelectedHospitalId(Number(e.target.value))}>
+              {hospitals.map((h) => (
+                <option key={h.id} value={h.id}>{h.name} (ICU: {h.available_icu_beds}/{h.total_icu_beds})</option>
+              ))}
+            </select>
+          </div>
+
+          {hosp && (
+            <div className="row g-3 mb-4">
+              <div className="col-md-4">
+                <div className="saas-card p-3 h-100">
                   <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span className="fw-bold text-medical-navy d-flex align-items-center gap-1">
-                      <BedDouble size={18} className="text-danger" /> Critical Care (ICU)
-                    </span>
-                    <span
-                      className={`badge ${
-                        activeHospital.available_icu_beds > 0 ? 'bg-success' : 'bg-danger'
-                      }`}
-                    >
-                      {activeHospital.available_icu_beds > 0 ? 'ACCEPTING ICU' : 'ICU FULL'}
+                    <span className="small text-muted fw-medium">Critical care (ICU)</span>
+                    <div className="kpi-icon-box"><BedDouble size={17} /></div>
+                  </div>
+                  <div className="d-flex align-items-baseline justify-content-between mb-2">
+                    <div><span className="h2 fw-bold">{hosp.available_icu_beds}</span><span className="small text-muted ms-1">/ {hosp.total_icu_beds} open</span></div>
+                    <span className="badge" style={{ backgroundColor: hosp.available_icu_beds > 0 ? '#ecfdf5' : '#fee2e2', color: hosp.available_icu_beds > 0 ? '#059669' : '#dc2626' }}>
+                      {hosp.available_icu_beds > 0 ? 'Accepting ICU' : 'ICU full'}
                     </span>
                   </div>
-
-                  <div className="display-6 fw-bold text-dark my-2">
-                    {activeHospital.available_icu_beds}{' '}
-                    <span className="fs-6 text-muted fw-normal">
-                      / {activeHospital.total_icu_beds} beds open
-                    </span>
+                  <div className="progress mb-3" style={{ height: '6px' }}>
+                    <div className="progress-bar" style={{ backgroundColor: hosp.available_icu_beds > 0 ? '#0f766e' : '#dc2626', width: `${icuPct}%` }} />
                   </div>
-
-                  <div className="progress mb-3" style={{ height: '8px' }}>
-                    <div
-                      className={`progress-bar ${
-                        activeHospital.available_icu_beds > 0 ? 'bg-success' : 'bg-danger'
-                      }`}
-                      style={{
-                        width: `${
-                          activeHospital.total_icu_beds > 0
-                            ? (activeHospital.available_icu_beds / activeHospital.total_icu_beds) *
-                              100
-                            : 0
-                        }%`,
-                      }}
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleReleaseBed(activeHospital.id, 'ICU')}
-                    disabled={activeHospital.available_icu_beds >= activeHospital.total_icu_beds}
-                    className="btn btn-outline-success btn-sm w-100 d-flex align-items-center justify-content-center gap-1"
-                  >
-                    <PlusCircle size={15} /> Release / Discharge 1 ICU Bed
+                  <button type="button" onClick={() => handleReleaseBed(hosp.id, 'ICU')} disabled={hosp.available_icu_beds >= hosp.total_icu_beds} className="btn btn-sm border bg-white text-dark w-100 d-flex align-items-center justify-content-center gap-1">
+                    <PlusCircle size={14} style={{ color: '#0f766e' }} /> Release 1 ICU bed
                   </button>
                 </div>
               </div>
-            </div>
 
-            {/* General Ward Card */}
-            <div className="col-md-4">
-              <div className="card border-0 shadow-sm h-100">
-                <div className="card-body">
+              <div className="col-md-4">
+                <div className="saas-card p-3 h-100">
                   <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span className="fw-bold text-medical-navy d-flex align-items-center gap-1">
-                      <BedDouble size={18} className="text-medical-teal" /> General Emergency Ward
-                    </span>
-                    <span className="badge bg-info text-dark">ACTIVE WARD</span>
+                    <span className="small text-muted fw-medium">General emergency ward</span>
+                    <div className="kpi-icon-box"><Building2 size={17} /></div>
                   </div>
-
-                  <div className="display-6 fw-bold text-dark my-2">
-                    {activeHospital.available_general_beds}{' '}
-                    <span className="fs-6 text-muted fw-normal">
-                      / {activeHospital.total_general_beds} beds open
-                    </span>
+                  <div className="d-flex align-items-baseline justify-content-between mb-2">
+                    <div><span className="h2 fw-bold">{hosp.available_general_beds}</span><span className="small text-muted ms-1">/ {hosp.total_general_beds} open</span></div>
+                    <span className="badge" style={{ backgroundColor: '#f0fdfa', color: '#0f766e' }}>Active ward</span>
                   </div>
-
-                  <div className="progress mb-3" style={{ height: '8px' }}>
-                    <div
-                      className="progress-bar bg-medical-teal"
-                      style={{
-                        width: `${
-                          activeHospital.total_general_beds > 0
-                            ? (activeHospital.available_general_beds /
-                                activeHospital.total_general_beds) *
-                              100
-                            : 0
-                        }%`,
-                      }}
-                    />
+                  <div className="progress mb-3" style={{ height: '6px' }}>
+                    <div className="progress-bar" style={{ backgroundColor: '#14b8a6', width: `${wardPct}%` }} />
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleReleaseBed(activeHospital.id, 'GENERAL')}
-                    disabled={
-                      activeHospital.available_general_beds >= activeHospital.total_general_beds
-                    }
-                    className="btn btn-outline-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-1"
-                  >
-                    <PlusCircle size={15} /> Release / Discharge 1 Ward Bed
+                  <button type="button" onClick={() => handleReleaseBed(hosp.id, 'GENERAL')} disabled={hosp.available_general_beds >= hosp.total_general_beds} className="btn btn-sm border bg-white text-dark w-100 d-flex align-items-center justify-content-center gap-1">
+                    <PlusCircle size={14} style={{ color: '#0f766e' }} /> Release 1 ward bed
                   </button>
                 </div>
               </div>
-            </div>
 
-            {/* On-Call Trauma & Specialist Roster */}
-            <div className="col-md-4">
-              <div className="card border-0 shadow-sm h-100">
-                <div className="card-body">
-                  <div className="fw-bold text-medical-navy mb-3 d-flex align-items-center gap-1">
-                    <UserCheck size={18} className="text-primary" /> Specialist Coverage
+              <div className="col-md-4">
+                <div className="saas-card p-3 h-100">
+                  <div className="d-flex justify-content-between align-items-center mb-3">
+                    <span className="small text-muted fw-medium">On-call specialist roster</span>
+                    <div className="kpi-icon-box"><UserCheck size={17} /></div>
                   </div>
-
                   <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2 small">
-                    <span>Trauma Surgeon On-Call</span>
-                    <span
-                      className={`badge ${
-                        activeHospital.has_trauma_surgeon ? 'bg-success' : 'bg-secondary'
-                      }`}
-                    >
-                      {activeHospital.has_trauma_surgeon ? 'AVAILABLE' : 'OFF-SITE'}
+                    <span className="fw-medium">Trauma surgeon</span>
+                    <span className="badge" style={{ backgroundColor: hosp.has_trauma_surgeon ? '#ecfdf5' : '#f1f5f9', color: hosp.has_trauma_surgeon ? '#059669' : '#64748b' }}>
+                      {hosp.has_trauma_surgeon ? 'On duty' : 'Off-site'}
                     </span>
                   </div>
-
                   <div className="d-flex justify-content-between align-items-center small">
-                    <span>Emergency Cardiologist</span>
-                    <span
-                      className={`badge ${
-                        activeHospital.has_cardiologist ? 'bg-success' : 'bg-secondary'
-                      }`}
-                    >
-                      {activeHospital.has_cardiologist ? 'AVAILABLE' : 'OFF-SITE'}
+                    <span className="fw-medium">Emergency cardiologist</span>
+                    <span className="badge" style={{ backgroundColor: hosp.has_cardiologist ? '#ecfdf5' : '#f1f5f9', color: hosp.has_cardiologist ? '#059669' : '#64748b' }}>
+                      {hosp.has_cardiologist ? 'On duty' : 'Off-site'}
                     </span>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Incoming Referral Transfers */}
-        <div className="card border-0 shadow-sm">
-          <div className="card-header bg-white border-0 pt-3 pb-2">
-            <h6 className="fw-bold text-medical-navy mb-0 d-flex align-items-center gap-2">
-              <Siren size={18} className="text-danger" />
-              Incoming Referral Transfers ({incomingTransfers.length})
-            </h6>
-          </div>
-          <div className="card-body p-3">
-            {incomingTransfers.length === 0 ? (
-              <div className="text-muted small text-center border rounded p-3 bg-light">
-                No active ambulances are currently routed to this facility.
+          <div className="saas-card p-4">
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <div className="d-flex align-items-center gap-2">
+                <Siren size={19} className="text-danger" />
+                <h6 className="fw-bold text-dark mb-0">Incoming pre-arrival ambulance transfers ({transfers.length})</h6>
+              </div>
+              <span className="small text-muted">Synced via live WebSocket stream</span>
+            </div>
+
+            {transfers.length === 0 ? (
+              <div className="text-center text-muted small py-5 border rounded bg-light">
+                No incoming ambulances locked to <strong>{hosp?.name}</strong> right now.
               </div>
             ) : (
-              <div className="table-responsive">
-                <table className="table table-sm table-hover align-middle mb-0">
-                  <thead>
-                    <tr className="text-muted small">
-                      <th>Incident</th>
-                      <th>Ambulance</th>
-                      <th>Severity</th>
-                      <th>Status</th>
-                      <th>ETA</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {incomingTransfers.map((incident) => (
-                      <tr key={incident.id} className="small">
-                        <td className="fw-semibold">#{incident.id}</td>
-                        <td>{incident.ambulance_plate || 'Assigning...'}</td>
-                        <td>
-                          <span
-                            className={`badge ${
-                              incident.severity === 'CRITICAL'
-                                ? 'bg-danger'
-                                : incident.severity === 'MODERATE'
-                                  ? 'bg-warning text-dark'
-                                  : 'bg-secondary'
-                            }`}
-                          >
-                            {incident.severity}
-                          </span>
-                        </td>
-                        <td>{incident.status}</td>
-                        <td>{incident.eta_minutes ? `${incident.eta_minutes} min` : '-'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="row g-3">
+                {transfers.map((inc) => (
+                                    <div key={inc.id} className="col-md-6">
+                    <div className="border rounded-3 p-3 bg-white border-start border-4 border-danger">
+                      <div className="d-flex justify-content-between align-items-center mb-2">
+                        <span className="fw-bold text-dark">🚑 {inc.ambulance_plate} · PR-{1000 + inc.id}</span>
+                        <span className="badge" style={{ backgroundColor: '#fee2e2', color: '#dc2626' }}>ETA {inc.eta_minutes} min</span>
+                      </div>
+                      <div className="mb-2 small">
+                        <span className="badge bg-dark me-2">{inc.severity}</span>
+                        <span className="text-success fw-semibold">✓ Atomic bed reserved</span>
+                      </div>
+                      {inc.patient_vitals && Object.keys(inc.patient_vitals).length > 0 && (
+                        <div className="rounded p-2 mt-2 small border" style={{ backgroundColor: '#f7fafa' }}>
+                          <div className="fw-bold mb-1 d-flex align-items-center gap-1"><Activity size={14} className="text-danger" /> Pre-arrival vitals</div>
+                          <div className="row g-2 text-center my-1">
+                            <div className="col-4"><div className="bg-white border rounded p-1"><div className="text-muted" style={{ fontSize: '0.68rem' }}>BP</div><div className="fw-bold">{inc.patient_vitals.bp || 'N/A'}</div></div></div>
+                            <div className="col-4"><div className="bg-white border rounded p-1"><div className="text-muted" style={{ fontSize: '0.68rem' }}>PULSE</div><div className="fw-bold">{inc.patient_vitals.pulse || 'N/A'} bpm</div></div></div>
+                            <div className="col-4"><div className="bg-white border rounded p-1"><div className="text-muted" style={{ fontSize: '0.68rem' }}>SpO₂</div><div className="fw-bold text-danger">{inc.patient_vitals.spo2 || 'N/A'}%</div></div></div>
+                          </div>
+                          {inc.patient_vitals.notes && <div className="text-muted mt-1"><strong>Notes:</strong> {inc.patient_vitals.notes}</div>}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );
 }
+

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Activity, ShieldAlert, Ambulance, Building2, Lock } from 'lucide-react';
+import { Activity, ShieldAlert, Ambulance, Building2, Lock, CheckCircle2 } from 'lucide-react';
 import api from '../services/api';
 
 export default function Login() {
@@ -15,7 +15,7 @@ export default function Login() {
     setLoading(true);
     try {
       const res = await api.post('/auth/login/', {
-        username: loginUser,
+        username: loginUser.trim(),
         password: loginPass,
       });
 
@@ -32,17 +32,12 @@ export default function Login() {
         navigate('/dispatcher');
       }
     } catch (err) {
-      // Show the REAL error, not generic message
-      console.log('LOGIN ERROR:', err.response || err.message);
-
       if (!err.response) {
-        setError('Cannot reach Django server. Make sure Django is running on http://127.0.0.1:8000');
+        setError('Cannot reach Django server. Ensure Daphne is running on http://127.0.0.1:8000');
       } else if (err.response.status === 401) {
-        setError('Wrong username or password. User does not exist or password is incorrect. (Django returned 401)');
-      } else if (err.response.status === 404) {
-        setError('Login URL not found (404). Check Django urls.py — expected /api/auth/login/');
+        setError('Invalid staff username or password. Select an operational role below to auto-fill.');
       } else {
-        setError('Login failed: ' + JSON.stringify(err.response.data));
+        setError('Authentication error: ' + JSON.stringify(err.response.data));
       }
     } finally {
       setLoading(false);
@@ -63,86 +58,123 @@ export default function Login() {
   return (
     <div className="container-fluid p-0">
       <div className="row g-0 min-vh-100">
-        {/* Left Clinical Showcase Column */}
-        <div className="col-lg-6 bg-medical-navy text-white d-flex flex-column justify-content-center p-5">
-          <div className="d-flex align-items-center mb-4">
-            <Activity size={36} className="text-info me-3" />
+        {/* Left Deep Forest-Teal Brand Panel (Matching Sidebar #112F2C) */}
+        <div
+          className="col-lg-6 text-white d-flex flex-column justify-content-between p-5"
+          style={{ backgroundColor: '#112f2c' }}
+        >
+          {/* Top Brand Mark */}
+          <div className="d-flex align-items-center gap-3">
+            <div
+              className="d-flex align-items-center justify-content-center rounded-3"
+              style={{ width: '40px', height: '40px', backgroundColor: '#14b8a6', color: '#0f2926' }}
+            >
+              <Activity size={24} strokeWidth={2.5} />
+            </div>
             <div>
-              <h2 className="fw-bold mb-0">PulseRoute EMS</h2>
-              <span className="text-info small">Western & Lake Region Referral Network</span>
+              <h4 className="fw-bold mb-0 text-white">PulseRoute</h4>
+              <span
+                className="text-uppercase fw-semibold"
+                style={{ fontSize: '0.68rem', color: '#5eead4', letterSpacing: '0.07em' }}
+              >
+                REGIONAL RESPONSE · WESTERN & LAKE REGION
+              </span>
             </div>
           </div>
 
-          <img
-            src="/images/ambulance_hero.jpg"
-            alt="Emergency Response Fleet"
-            className="img-fluid rounded shadow mb-4"
-            style={{ maxHeight: '240px', objectFit: 'cover' }}
-            onError={(e) => {
-              e.target.style.display = 'none';
-            }}
-          />
+          {/* Center Value Proposition & Photo */}
+          <div className="my-4">
+            <img
+              src="/images/ambulance_hero.jpg"
+              alt="PulseRoute Regional Ambulance Fleet"
+              className="img-fluid rounded-4 shadow-sm mb-4"
+              style={{ maxHeight: '220px', width: '100%', objectFit: 'cover' }}
+              onError={(e) => {
+                e.target.style.display = 'none';
+              }}
+            />
 
-          <h4 className="fw-semibold mb-3">Eliminating Blind Ambulance Transfers</h4>
-          <p className="text-white-50 mb-4">
-            Real-time ICU bed telemetry, automated OSRM road-routing, and atomic bed reservation across
-            12 referral hospitals spanning Homa Bay, Kisumu, Kakamega, Migori, Siaya, Vihiga, Busia,
-            Bungoma, and Trans Nzoia.
-          </p>
+            <h2 className="fw-bold mb-3">One connected network. Every second counts.</h2>
+            <p className="mb-4" style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: 1.6 }}>
+              Coordinating real-time ICU bed telemetry, OSRM road routing, and atomic bed reservations
+              across 12 referral facilities spanning Homa Bay, Kisumu, Kakamega, Migori, Siaya,
+              Vihiga, Busia, Bungoma, and Trans Nzoia.
+            </p>
 
-          <div className="row g-3">
-            <div className="col-4">
-              <div className="border border-info border-opacity-25 rounded p-3 text-center">
-                <div className="h4 fw-bold text-info mb-0">9</div>
-                <div className="small text-white-50">Counties Linked</div>
+            <div className="d-flex flex-column gap-2 small" style={{ color: '#cbd5e1' }}>
+              <div className="d-flex align-items-center gap-2">
+                <CheckCircle2 size={16} style={{ color: '#14b8a6' }} />
+                <span>Zero blind transfers with atomic ICU & general ward bed locking</span>
+              </div>
+              <div className="d-flex align-items-center gap-2">
+                <CheckCircle2 size={16} style={{ color: '#14b8a6' }} />
+                <span>Live WebSocket GPS tracking across all 9 regional counties</span>
+              </div>
+              <div className="d-flex align-items-center gap-2">
+                <CheckCircle2 size={16} style={{ color: '#14b8a6' }} />
+                <span>Instant pre-arrival patient vitals synced directly to receiving ERs</span>
               </div>
             </div>
+          </div>
+
+          {/* Bottom Network Metrics */}
+          <div className="row g-3 pt-3 border-top border-secondary border-opacity-25">
             <div className="col-4">
-              <div className="border border-info border-opacity-25 rounded p-3 text-center">
-                <div className="h4 fw-bold text-info mb-0">12</div>
-                <div className="small text-white-50">Referral Hospitals</div>
-              </div>
+              <div className="h4 fw-bold mb-0" style={{ color: '#5eead4' }}>09</div>
+              <div className="small" style={{ color: '#94a3b8' }}>Counties linked</div>
             </div>
             <div className="col-4">
-              <div className="border border-info border-opacity-25 rounded p-3 text-center">
-                <div className="h4 fw-bold text-info mb-0">8</div>
-                <div className="small text-white-50">Active EMS Units</div>
-              </div>
+              <div className="h4 fw-bold mb-0" style={{ color: '#5eead4' }}>12</div>
+              <div className="small" style={{ color: '#94a3b8' }}>Referral facilities</div>
+            </div>
+            <div className="col-4">
+              <div className="h4 fw-bold mb-0" style={{ color: '#5eead4' }}>08</div>
+              <div className="small" style={{ color: '#94a3b8' }}>Ambulance units</div>
             </div>
           </div>
         </div>
 
-        {/* Right Staff Login Column */}
-        <div className="col-lg-6 bg-clinical d-flex align-items-center justify-content-center p-4">
-          <div className="card shadow-sm border-0 p-4" style={{ maxWidth: '440px', width: '100%' }}>
-            <div className="text-center mb-4">
-              <div className="badge bg-medical-teal px-3 py-2 mb-2">
-                <Lock size={14} className="me-1" /> Clinical Operations Portal
-              </div>
-              <h4 className="fw-bold text-medical-navy">Sign In to Command Center</h4>
+        {/* Right Soft Canvas Login Column (#F7FAFA) */}
+        <div className="col-lg-6 bg-canvas d-flex align-items-center justify-content-center p-4">
+          <div className="saas-card p-4 p-md-5" style={{ maxWidth: '440px', width: '100%' }}>
+            <div className="mb-4">
+              <span
+                className="badge d-inline-flex align-items-center gap-1 px-2 py-1 mb-2"
+                style={{ backgroundColor: '#f0fdfa', color: '#0f766e', border: '1px solid #ccfbf1' }}
+              >
+                <Lock size={12} /> Central Dispatch & EMS Access
+              </span>
+              <h4 className="fw-bold text-dark mb-1">Sign in to workspace</h4>
+              <p className="small text-muted mb-0">
+                Enter your assigned regional command credentials below.
+              </p>
             </div>
 
             {error && <div className="alert alert-danger small py-2">{error}</div>}
 
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} autoComplete="off">
               <div className="mb-3">
-                <label className="form-label small fw-semibold">Staff Username</label>
+                <label className="form-label small fw-semibold text-dark">Staff username</label>
                 <input
                   type="text"
+                  name="ems_staff_user"
+                  autoComplete="off"
                   className="form-control"
-                  placeholder="Enter authorized staff ID"
+                  placeholder="e.g. dispatch_admin"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   required
                 />
               </div>
 
-              <div className="mb-3">
-                <label className="form-label small fw-semibold">Password</label>
+              <div className="mb-4">
+                <label className="form-label small fw-semibold text-dark">Password</label>
                 <input
                   type="password"
+                  name="ems_staff_pass"
+                  autoComplete="new-password"
                   className="form-control"
-                  placeholder="••••••••"
+                  placeholder="••••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -152,35 +184,44 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn bg-medical-navy text-white w-100 fw-semibold py-2"
+                className="btn btn-forest-teal w-100 py-2"
               >
-                {loading ? 'Authenticating...' : 'Sign In'}
+                {loading ? 'Signing in...' : 'Sign in to command'}
               </button>
             </form>
 
+            {/* Operational Role Quick-Fill Selector */}
             <div className="mt-4 pt-3 border-top">
-              <div className="small text-muted text-center mb-2">Select Operational Role</div>
-              <div className="d-flex justify-content-center gap-2">
+              <div className="small text-muted text-center mb-2">
+                Select operational role to fill credentials
+              </div>
+              <div className="d-flex justify-content-center gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={() => fillCredentials('dispatch_admin')}
-                  className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1"
+                  className="btn btn-sm border bg-white text-dark d-flex align-items-center gap-1"
+                  style={{ borderRadius: '8px' }}
                 >
-                  <ShieldAlert size={14} /> Dispatcher
+                  <ShieldAlert size={14} style={{ color: '#0f766e' }} />
+                  <span>Dispatcher</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => fillCredentials('paramedic_01')}
-                  className="btn btn-outline-success btn-sm d-flex align-items-center gap-1"
+                  className="btn btn-sm border bg-white text-dark d-flex align-items-center gap-1"
+                  style={{ borderRadius: '8px' }}
                 >
-                  <Ambulance size={14} /> Paramedic
+                  <Ambulance size={14} style={{ color: '#059669' }} />
+                  <span>Paramedic</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => fillCredentials('er_homabay')}
-                  className="btn btn-outline-danger btn-sm d-flex align-items-center gap-1"
+                  className="btn btn-sm border bg-white text-dark d-flex align-items-center gap-1"
+                  style={{ borderRadius: '8px' }}
                 >
-                  <Building2 size={14} /> Hospital ER
+                  <Building2 size={14} style={{ color: '#dc2626' }} />
+                  <span>Hospital ER</span>
                 </button>
               </div>
             </div>

@@ -1,47 +1,92 @@
 /* =========================================================
-   PulseRoute Clinical Healthcare & Emergency Palette
+   PulseRoute Modern Enterprise EMS Theme
    ========================================================= */
-.bg-clinical {
-  background-color: #f4f8fb !important;
+body {
+  background-color: #f7fafa;
+  color: #0f172a;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-.bg-medical-navy {
-  background-color: #0f4c81 !important;
+.bg-canvas {
+  background-color: #f7fafa;
 }
 
-.bg-medical-teal {
-  background-color: #0d9488 !important;
+/* Deep Forest-Teal Left Sidebar */
+.sidebar-forest {
+  width: 245px;
+  min-height: 100vh;
+  background-color: #112f2c;
+  color: #e2e8f0;
+  flex-shrink: 0;
 }
 
-.text-medical-navy {
-  color: #0f4c81 !important;
+.sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: #94a3b8;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
 }
 
-.text-medical-teal {
-  color: #0d9488 !important;
+.sidebar-nav-item:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
 }
 
-.border-medical-teal {
-  border-color: #0d9488 !important;
+.sidebar-nav-item.active {
+  background-color: #1e4642;
+  color: #ffffff;
+  font-weight: 600;
 }
 
-/* =========================================================
-   Full-Viewport Leaflet Map & Clinical Sidebar Layout
-   ========================================================= */
+/* Primary Teal Action Button */
+.btn-forest-teal {
+  background-color: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.btn-forest-teal:hover {
+  background-color: #0d5e58;
+  border-color: #0d5e58;
+  color: #ffffff;
+}
+
+/* Clean Enterprise Cards */
+.saas-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.kpi-icon-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background-color: #f0fdfa;
+  color: #0f766e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Map Container inside Card */
 .map-container-full {
-  height: calc(100vh - 60px);
+  height: 490px;
   width: 100%;
+  border-radius: 10px;
   z-index: 1;
 }
 
-.sidebar-scroll {
-  height: calc(100vh - 60px);
-  overflow-y: auto;
-}
-
-/* =========================================================
-   Pulsing Emergency Beacon for Active Map Incidents
-   ========================================================= */
+/* Pulsing Emergency Beacon */
 .pulse-pin {
   width: 18px;
   height: 18px;
@@ -64,27 +109,9 @@
   }
 }
 
-/* =========================================================
-   Hospital Map Popup & Leaflet Controls Polish
-   ========================================================= */
 .hospital-popup-img {
   width: 100%;
-  height: 110px;
+  height: 105px;
   object-fit: cover;
   border-radius: 6px;
-}
-
-.leaflet-popup-content-wrapper {
-  border-radius: 10px;
-  box-shadow: 0 6px 18px rgba(15, 76, 129, 0.18);
-}
-
-/* Subtle medical scrollbar for sidebars */
-.sidebar-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-
-.sidebar-scroll::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1;
-  border-radius: 4px;
 }

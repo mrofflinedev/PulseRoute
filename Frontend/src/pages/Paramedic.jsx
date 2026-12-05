@@ -1,9 +1,18 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HeartPulse, Navigation, CheckCircle2, Play, Square, AlertTriangle } from 'lucide-react';
+import {
+  HeartPulse,
+  Navigation,
+  CheckCircle2,
+  Play,
+  Square,
+  Bell,
+  Activity,
+  MapPin,
+} from 'lucide-react';
 import api from '../services/api';
 import { connectTrackingSocket } from '../services/socket';
-import Navbar from '../components/Navbar';
+import Sidebar from '../components/Sidebar';
 import LiveMap from '../components/LiveMap';
 
 export default function Paramedic() {
@@ -25,7 +34,7 @@ export default function Paramedic() {
   const simIntervalRef = useRef(null);
 
   const username = localStorage.getItem('username') || 'paramedic_01';
-  const role = localStorage.getItem('role') || 'PARAMEDIC';
+  const role = localStorage.getItem('role') || 'Paramedic';
 
   const fetchAllData = useCallback(async () => {
     try {
@@ -34,12 +43,11 @@ export default function Paramedic() {
         api.get('/dispatch/ambulances/'),
         api.get('/dispatch/incidents/'),
       ]);
-      setHospitals(Array.isArray(hospRes.data) ? hospRes.data : hospRes.data.results || []);
-      setAmbulances(Array.isArray(ambRes.data) ? ambRes.data : ambRes.data.results || []);
-      const incList = Array.isArray(incRes.data) ? incRes.data : incRes.data.results || [];
-      setIncidents(incList);
-    } catch (error) {
-      console.error('Error loading paramedic telemetry:', error);
+      setHospitals(hospRes.data);
+      setAmbulances(ambRes.data);
+      setIncidents(incRes.data);
+    } catch (err) {
+      console.error('Error loading paramedic telemetry:', err);
     }
   }, []);
 
@@ -62,76 +70,86 @@ export default function Paramedic() {
       (status) => setWsConnected(status)
     );
     socketRef.current = socket;
+
     return () => {
       if (simIntervalRef.current) clearInterval(simIntervalRef.current);
       socket.close();
     };
   }, [fetchAllData]);
 
-  const activeIncident = incidents.find((i) => i.status !== 'COMPLETED' && i.status !== 'CLOSED') || incidents[0] || null;
+  const activeIncident = incidents.length > 0 ? incidents[0] : null;
+  const activeUnit = activeIncident
+    ? ambulances.find((a) => a.id === activeIncident.assigned_ambulance)
+    : ambulances[0] || null;
+
+  const handleMapClick = (latlng) => {
+    const unitId = activeUnit?.id;
+    if (!unitId) return;
+
+    setAmbulances((prev) =>
+      prev.map((amb) =>
+        amb.id === unitId ? { ...amb, current_lat: latlng.lat, current_lng: latlng.lng } : amb
+      )
+    );
+
+    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+      socketRef.current.send(
+        JSON.stringify({
+          event: 'GPS_UPDATE',
+          ambulance_id: unitId,
+          lat: latlng.lat,
+          lng: latlng.lng,
+        })
+      );
+    }
+  };
 
   const handleTriageSubmit = async (e) => {
     e.preventDefault();
-    console.log('BUTTON CLICKED!', activeIncident);
     if (!activeIncident) {
-      alert('No active incident found!');
+      alert('No active incident assigned yet. Log an emergency on Live Dispatch first.');
       return;
     }
-    if (!activeIncident.id) {
-      alert('Incident has no ID! Data: ' + JSON.stringify(activeIncident));
-      return;
-    }
-    const url = `/dispatch/incidents/${activeIncident.id}/triage/`;
-    console.log('SENDING POST TO:', url);
     setSubmitting(true);
     try {
-      const res = await api.post(url, {
+      await api.post(`/dispatch/incidents/${activeIncident.id}/triage/`, {
         severity,
-        patient_vitals: { bp, pulse: Number(pulse), spo2: Number(spo2), notes },
+        patient_vitals: { bp, pulse, spo2, notes },
       });
-      console.log('TRIAGE SUCCESS:', res.data);
-      alert('Triage submitted! Bed locked.');
       await fetchAllData();
-    } catch (err) {
-      console.error('TRIAGE FAILED:', err.response?.status, err.response?.data, err.message);
-      alert(`Triage failed: ${err.response?.status} - ${JSON.stringify(err.response?.data || err.message)}`);
+    } catch {
+      alert('Triage submission failed. Check Django backend connection.');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleSimulateDrive = () => {
-    if (!activeIncident) return;
-
-    // 1. Try OSRM route first
-    let coords = Array.isArray(activeIncident.route_geometry) ? activeIncident.route_geometry : [];
-
-    // 2. FALLBACK: If no OSRM route, build straight line Pickup -> Hospital
-    if (coords.length < 2) {
-      console.log('No OSRM route, using fallback straight line', activeIncident);
-      const startLat = Number(activeIncident.pickup_lat);
-      const startLng = Number(activeIncident.pickup_lng);
-      const endLat = Number(activeIncident.hospital_lat || activeIncident.hospital_latitude || startLat + 0.05);
-      const endLng = Number(activeIncident.hospital_lng || activeIncident.hospital_longitude || startLng + 0.05);
-
-      if (!startLat || !startLng) {
-        alert('No pickup GPS found for this incident.');
-        return;
-      }
-      coords = [];
-      for (let i = 0; i <= 20; i++) {
-        coords.push([startLat + (endLat - startLat) * (i / 20), startLng + (endLng - startLng) * (i / 20)]);
-      }
-    }
-
     if (simulating) {
       clearInterval(simIntervalRef.current);
       setSimulating(false);
       return;
     }
 
+    const unitId = activeUnit?.id;
+    if (!unitId) return;
+
+    let coords = activeIncident?.route_geometry;
+    if (!Array.isArray(coords) || coords.length < 2) {
+      const startLat = parseFloat(activeUnit.current_lat || -0.5273);
+      const startLng = parseFloat(activeUnit.current_lng || 34.4571);
+      const destHosp = hospitals.find((h) => h.id === activeIncident?.destination_hospital) || hospitals[0];
+      const endLat = parseFloat(destHosp?.latitude || -0.5236);
+      const endLng = parseFloat(destHosp?.longitude || 34.4581);
+
+      coords = Array.from({ length: 15 }, (_, idx) => {
+        const t = (idx + 1) / 15;
+        return [startLat + (endLat - startLat) * t, startLng + (endLng - startLng) * t];
+      });
+    }
+
     setSimulating(true);
-    const stepSize = Math.max(1, Math.floor(coords.length / 20));
+    const stepSize = Math.max(1, Math.floor(coords.length / 15));
     let index = 0;
 
     simIntervalRef.current = setInterval(() => {
@@ -140,58 +158,38 @@ export default function Paramedic() {
         setSimulating(false);
         return;
       }
+
       const [lat, lng] = coords[index];
+      setAmbulances((prev) =>
+        prev.map((amb) => (amb.id === unitId ? { ...amb, current_lat: lat, current_lng: lng } : amb))
+      );
+
       if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-        socketRef.current.send(JSON.stringify({
-          event: 'GPS_UPDATE',
-          ambulance_id: activeIncident.assigned_ambulance,
-          lat,
-          lng,
-        }));
+        socketRef.current.send(
+          JSON.stringify({
+            event: 'GPS_UPDATE',
+            ambulance_id: unitId,
+            lat,
+            lng,
+          })
+        );
       }
       index += stepSize;
-    }, 1000);
+    }, 900);
   };
 
   const handleCompleteHandover = async () => {
-    if (!activeIncident) return;
+    if (!activeIncident) {
+      alert('No active incident to complete handover for.');
+      return;
+    }
     if (simIntervalRef.current) clearInterval(simIntervalRef.current);
     setSimulating(false);
-
-    console.log('HANDOVER TRYING FOR:', activeIncident.id);
-
-    // Try 1: POST /complete/
     try {
-      const res = await api.post(`/dispatch/incidents/${activeIncident.id}/complete/`);
-      console.log('HANDOVER SUCCESS:', res.data);
-      alert('Handover complete! Patient delivered to ER.');
+      await api.post(`/dispatch/incidents/${activeIncident.id}/complete/`);
       await fetchAllData();
-      return;
-    } catch (err1) {
-      console.error('HANDOVER TRY 1 FAILED:', err1.response?.status, err1.response?.data);
-    }
-
-    // Try 2: PATCH status = COMPLETED
-    try {
-      const res = await api.patch(`/dispatch/incidents/${activeIncident.id}/`, { status: 'COMPLETED' });
-      console.log('HANDOVER PATCH SUCCESS:', res.data);
-      alert('Handover complete! Patient delivered to ER.');
-      await fetchAllData();
-      return;
-    } catch (err2) {
-      console.error('HANDOVER TRY 2 FAILED:', err2.response?.status, err2.response?.data);
-    }
-
-    // Try 3: POST with status in body
-    try {
-      const res = await api.post(`/dispatch/incidents/${activeIncident.id}/complete/`, { status: 'COMPLETED' });
-      console.log('HANDOVER TRY 3 SUCCESS:', res.data);
-      alert('Handover complete!');
-      await fetchAllData();
-      return;
-    } catch (err3) {
-      console.error('HANDOVER ALL FAILED:', err3.response?.status, err3.response?.data);
-      alert(`Handover failed: ${err3.response?.status} - ${JSON.stringify(err3.response?.data || err3.message)}`);
+    } catch {
+      alert('Failed to complete patient handover.');
     }
   };
 
@@ -201,111 +199,177 @@ export default function Paramedic() {
   };
 
   return (
-    <div className="d-flex flex-column vh-100">
-      <Navbar role={role} username={username} wsConnected={wsConnected} onLogout={handleLogout} />
-      <div className="container-fluid flex-grow-1 p-0">
-        <div className="row g-0 h-100">
-          <div className="col-md-5 col-lg-4 bg-white border-end sidebar-scroll p-3">
-            <h5 className="fw-bold text-medical-navy mb-3 d-flex align-items-center gap-2">
-              <HeartPulse className="text-danger" size={22} />
-              Field Paramedic Terminal
-            </h5>
-            {!activeIncident ? (
-              <div className="alert alert-secondary small">
-                No active dispatch assigned right now. Switch to <strong>Dispatch Command</strong> and click the map to log an emergency call.
+    <div className="d-flex min-vh-100 bg-canvas">
+      <Sidebar onLogout={handleLogout} />
+
+      <div className="flex-grow-1 d-flex flex-column">
+        <header className="bg-white border-bottom px-4 d-flex align-items-center justify-content-between" style={{ height: '60px' }}>
+          <div className="small">
+            <span className="fw-semibold text-dark">Ambulance fleet</span>
+            <span className="text-muted mx-2">/</span>
+            <span className="text-muted">Field paramedic terminal</span>
+          </div>
+
+          <div className="d-flex align-items-center gap-3">
+            <span className="badge bg-light text-secondary border fw-normal">Live workspace</span>
+            <span className="badge" style={{ backgroundColor: wsConnected ? '#ecfdf5' : '#fef3c7', color: wsConnected ? '#059669' : '#d97706' }}>
+              ● {wsConnected ? 'Live sync' : 'Reconnecting'}
+            </span>
+            <Bell size={18} className="text-muted" />
+            <div className="d-flex align-items-center gap-2 border-start ps-3">
+              <div className="rounded-circle d-flex align-items-center justify-content-center fw-bold small" style={{ width: '32px', height: '32px', backgroundColor: '#ccfbf1', color: '#0f766e' }}>
+                {username.slice(0, 2).toUpperCase()}
               </div>
-            ) : (
-              <>
-                <div className="card border-danger mb-3 shadow-sm">
-                  <div className="card-header bg-danger text-white py-2 d-flex justify-content-between align-items-center small fw-bold">
-                    <span>ACTIVE RESCUE #{activeIncident.id}</span>
-                    <span>UNIT: {activeIncident.ambulance_plate}</span>
-                  </div>
-                  <div className="card-body p-3 small">
-                    <div>Caller Phone: <strong>{activeIncident.caller_phone}</strong></div>
-                    <div>
-                      Pickup GPS: {Number(activeIncident.pickup_lat).toFixed(4)}, {Number(activeIncident.pickup_lng).toFixed(4)}
-                    </div>
-                    <div className="mt-1">
-                      Mission Status: <span className="badge bg-medical-navy">{activeIncident.status}</span>
-                    </div>
-                  </div>
+              <div className="lh-1">
+                <div className="small fw-semibold text-dark">{username}</div>
+                <div className="text-muted text-capitalize" style={{ fontSize: '0.72rem' }}>{role}</div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="p-4 flex-grow-1">
+          <div className="mb-4">
+            <h3 className="fw-bold text-dark mb-1">Field paramedic triage & telemetry</h3>
+            <p className="text-muted small mb-0">
+              Record patient vitals, lock an open ICU bed, simulate road transit, and hand over to the ER.
+            </p>
+          </div>
+
+          <div className="row g-3">
+            <div className="col-lg-5 d-flex flex-column gap-3">
+              {/* 1. Active Mission & Drive / Handover Controls */}
+              <div className="saas-card p-3 border-start border-4 border-danger">
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <span className="fw-bold text-danger small d-flex align-items-center gap-1">
+                    <HeartPulse size={16} />
+                    {activeIncident ? `MISSION PR-${1000 + activeIncident.id}` : 'STANDBY UNIT'}
+                  </span>
+                  <span className="badge" style={{ backgroundColor: '#f0fdfa', color: '#0f766e' }}>
+                    UNIT: {activeIncident?.ambulance_plate || activeUnit?.plate_number || 'KDG 101A'}
+                  </span>
                 </div>
 
-                {activeIncident.hospital_name && (
-                  <div className="card border-success mb-3 shadow-sm">
-                    <div className="card-header bg-success text-white py-2 small fw-bold d-flex align-items-center gap-1">
-                      <Navigation size={15} /> Atomic Bed Lock Confirmed
+                {activeIncident ? (
+                  <div className="small mb-3">
+                    <div className="text-dark">Caller: <strong>{activeIncident.caller_phone}</strong></div>
+                    <div className="text-success fw-semibold mt-1">
+                      <Navigation size={13} className="me-1" />
+                      {activeIncident.hospital_name
+                        ? `Destination ER: ${activeIncident.hospital_name} (${activeIncident.eta_minutes} min)`
+                        : 'Scene pinned on map · Ready for vitals'}
                     </div>
-                    <div className="card-body p-3 small">
-                      <div className="fw-bold text-success fs-6">{activeIncident.hospital_name}</div>
-                      <div className="text-muted mb-2">
-                        OSRM Driving ETA: <strong>{activeIncident.eta_minutes} mins</strong>
-                      </div>
-                      <div className="alert alert-light border py-1 px-2 text-muted mb-3" style={{ fontSize: '0.75rem' }}>
-                        <AlertTriangle size={13} className="text-warning me-1" />
-                        Triage Engine bypassed 0-ICU hospitals and atomically reserved 1 bed.
-                      </div>
-                      <div className="d-grid gap-2">
-                        <button type="button" onClick={handleSimulateDrive} className={`btn btn-sm fw-semibold d-flex align-items-center justify-content-center gap-1 ${simulating ? 'btn-warning' : 'bg-medical-navy text-white'}`}>
-                          {simulating ? <Square size={14} /> : <Play size={14} />}
-                          {simulating ? 'Stop GPS Simulation' : 'Simulate Live Road Drive'}
-                        </button>
-                        <button type="button" onClick={handleCompleteHandover} className="btn btn-outline-success btn-sm fw-semibold d-flex align-items-center justify-content-center gap-1">
-                          <CheckCircle2 size={15} />
-                          Complete Patient Handover at ER
-                        </button>
-                      </div>
-                    </div>
+                  </div>
+                ) : (
+                  <div className="small text-muted mb-3">
+                    No active dispatch assigned yet. Log an emergency on <strong>Live dispatch</strong> or test live drive below.
                   </div>
                 )}
 
-                <div className="card border-medical-teal shadow-sm">
-                  <div className="card-header bg-medical-teal text-white py-2 small fw-semibold">
-                    Submit Field Vitals & Lock Nearest ICU
-                  </div>
-                  <div className="card-body p-3">
-                    <form onSubmit={handleTriageSubmit}>
-                      <div className="mb-2">
-                        <label className="form-label small fw-semibold mb-1">Clinical Severity</label>
-                        <select className="form-select form-select-sm" value={severity} onChange={(e) => setSeverity(e.target.value)}>
-                          <option value="CRITICAL">CRITICAL (Locks ICU Bed)</option>
-                          <option value="MODERATE">MODERATE (Locks General Ward)</option>
-                          <option value="MINOR">MINOR (Outpatient)</option>
-                        </select>
-                      </div>
-                      <div className="row g-2 mb-2">
-                        <div className="col-4">
-                          <label className="form-label small text-muted mb-0">Blood Pressure</label>
-                          <input type="text" className="form-control form-control-sm" value={bp} onChange={(e) => setBp(e.target.value)} required />
-                        </div>
-                        <div className="col-4">
-                          <label className="form-label small text-muted mb-0">Pulse</label>
-                          <input type="number" className="form-control form-control-sm" value={pulse} onChange={(e) => setPulse(e.target.value)} required />
-                        </div>
-                        <div className="col-4">
-                          <label className="form-label small text-muted mb-0">SpO2</label>
-                          <input type="number" className="form-control form-control-sm" value={spo2} onChange={(e) => setSpo2(e.target.value)} required />
-                        </div>
-                      </div>
-                      <div className="mb-3">
-                        <label className="form-label small fw-semibold mb-1">Clinical Notes</label>
-                        <textarea className="form-control form-control-sm" rows="3" value={notes} onChange={(e) => setNotes(e.target.value)} required />
-                      </div>
-                      <button type="submit" disabled={submitting} className="btn bg-medical-teal text-white btn-sm w-100 fw-semibold">
-                        {submitting ? 'Submitting...' : 'Submit Vitals & Lock Hospital Bed'}
-                      </button>
-                    </form>
-                  </div>
+                <div className="d-grid gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSimulateDrive}
+                    className={`btn btn-sm d-flex align-items-center justify-content-center gap-1 ${
+                                            simulating ? 'btn-warning fw-semibold' : 'btn-forest-teal'
+                    }`}
+                  >
+                    {simulating ? <Square size={14} /> : <Play size={14} />}
+                    {simulating ? 'Stop live road drive' : 'Simulate live road drive'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCompleteHandover}
+                    disabled={!activeIncident}
+                    className="btn btn-outline-success btn-sm fw-semibold d-flex align-items-center justify-content-center gap-1"
+                  >
+                    <CheckCircle2 size={15} />
+                    Complete patient handover at ER
+                  </button>
                 </div>
-              </>
-            )}
+              </div>
+
+              {/* 2. Patient Vitals & Triage Form */}
+              <div className="saas-card p-3">
+                <h6 className="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                  <Activity size={17} style={{ color: '#0f766e' }} />
+                  Patient vitals & ICU bed lock
+                </h6>
+
+                <form onSubmit={handleTriageSubmit}>
+                  <div className="mb-2">
+                    <label className="form-label small fw-semibold mb-1">Clinical severity</label>
+                    <select
+                      className="form-select form-select-sm"
+                      value={severity}
+                      onChange={(e) => setSeverity(e.target.value)}
+                    >
+                      <option value="CRITICAL">CRITICAL (Locks ICU Bed)</option>
+                      <option value="MODERATE">MODERATE (Locks General Ward)</option>
+                      <option value="MINOR">MINOR (Outpatient)</option>
+                    </select>
+                  </div>
+
+                  <div className="row g-2 mb-2">
+                    <div className="col-4">
+                      <label className="form-label small text-muted mb-0">BP (mmHg)</label>
+                      <input type="text" className="form-control form-control-sm" value={bp} onChange={(e) => setBp(e.target.value)} required />
+                    </div>
+                    <div className="col-4">
+                      <label className="form-label small text-muted mb-0">Pulse (bpm)</label>
+                      <input type="text" className="form-control form-control-sm" value={pulse} onChange={(e) => setPulse(e.target.value)} required />
+                    </div>
+                    <div className="col-4">
+                      <label className="form-label small text-muted mb-0">SpO₂ (%)</label>
+                      <input type="text" className="form-control form-control-sm" value={spo2} onChange={(e) => setSpo2(e.target.value)} required />
+                    </div>
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold mb-1">Clinical notes</label>
+                    <textarea rows="2" className="form-control form-control-sm" value={notes} onChange={(e) => setNotes(e.target.value)} />
+                  </div>
+
+                  <button type="submit" disabled={submitting || !activeIncident} className="btn btn-forest-teal btn-sm w-100 py-2">
+                    {submitting ? 'Matching nearest ICU...' : 'Submit vitals & lock ICU bed'}
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            {/* Right Interactive Map Card */}
+            <div className="col-lg-7">
+              <div className="saas-card p-3 h-100">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <span className="fw-bold text-dark me-2">Live ambulance route telemetry</span>
+                    <span className="small text-muted">
+                      <MapPin size={13} className="me-1" />Click anywhere on map to move unit pin
+                    </span>
+                  </div>
+                  <span className="badge fw-medium px-2 py-1" style={{ backgroundColor: '#f0fdfa', color: '#0f766e' }}>
+                    OSRM active routing
+                  </span>
+                </div>
+
+                <LiveMap
+                  hospitals={hospitals}
+                  ambulances={ambulances}
+                  incidents={incidents}
+                  onMapClick={handleMapClick}
+                  focusCoords={
+                    activeIncident
+                      ? [parseFloat(activeIncident.pickup_lat), parseFloat(activeIncident.pickup_lng)]
+                      : null
+                  }
+                />
+              </div>
+            </div>
           </div>
-          <div className="col-md-7 col-lg-8 p-0">
-            <LiveMap hospitals={hospitals} ambulances={ambulances} incidents={incidents} />
-          </div>
-        </div>
+        </main>
       </div>
     </div>
   );
 }
+
