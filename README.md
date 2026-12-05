@@ -1,31 +1,5 @@
 # PulseRoute — Regional Emergency Medical Dispatch & ICU Telemetry System
 
-
-
-![Python](https://shields.io)
-![Django](https://shields.io)
-![React](https://shields.io)
-![Redis](https://shields.io)
-![Docker](https://shields.io)
-![Coverage](https://shields.io)
-
-
-![Python](https://shields.io)
-![Django](https://shields.io)
-![React](https://shields.io)
-![Redis](https://shields.io)
-![Docker](https://shields.io)
-![Region](https://shields.io)
-
-
-![Python](https://shields.io)
-![Django](https://shields.io)
-![React](https://shields.io)
-![Redis](https://shields.io)
-![Docker](https://shields.io)
-![Region](https://shields.io)
-
-
 **PulseRoute** is a real-time Emergency Medical Services (EMS) dispatch, ambulance telemetry, and hospital ICU bed-locking platform built for **Homa Bay and the wider Western & Lake Region of Kenya** (9 connected counties, 12 referral hospitals, and 8 ALS/BLS ambulance units).
 
 ---
