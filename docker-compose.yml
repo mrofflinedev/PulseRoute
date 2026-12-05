@@ -1,0 +1,25 @@
+services:
+  redis:
+    image: public.ecr.aws/docker/library/redis:7-alpine
+    restart: always
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./Backend
+    restart: always
+    environment:
+      - REDIS_HOST=redis
+      - DEBUG=True
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+
+  frontend:
+    build: ./Frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
