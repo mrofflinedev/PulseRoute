@@ -91,8 +91,6 @@ export default function LiveMap({ hospitals = [], ambulances = [], incidents = [
             </Marker>
           ) : null;
         })}
-
-        <Circle center={center} radius={80000} pathOptions={{ color: '#e11d48', fillOpacity: 0.05 }} />
       </MapContainer>
     </div>
   );
