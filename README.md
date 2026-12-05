@@ -5,6 +5,14 @@
 ![React](https://shields.io)
 ![Redis](https://shields.io)
 ![Docker](https://shields.io)
+![Coverage](https://shields.io)
+
+
+![Python](https://shields.io)
+![Django](https://shields.io)
+![React](https://shields.io)
+![Redis](https://shields.io)
+![Docker](https://shields.io)
 ![Region](https://shields.io)
 
 
