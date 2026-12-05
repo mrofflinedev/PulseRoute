@@ -1,5 +1,13 @@
 # PulseRoute — Regional Emergency Medical Dispatch & ICU Telemetry System
 
+![Python](./.github/badges/python.svg)
+![Django](./.github/badges/django.svg)
+![React](./.github/badges/react.svg)
+![Redis](./.github/badges/redis.svg)
+![Docker](./.github/badges/docker.svg)
+![Coverage](./.github/badges/coverage.svg)
+
+
 ![Python](https://shields.io)
 ![Django](https://shields.io)
 ![React](https://shields.io)
