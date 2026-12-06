@@ -1,5 +1,8 @@
 export function connectTrackingSocket(onMessage, onStatusChange) {
-  const wsBase = import.meta.env.VITE_WS_URL || 'ws://127.0.0.1:8000';
+  const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const wsBase = import.meta.env.VITE_WS_URL || (
+    isLocal ? 'ws://127.0.0.1:8000' : 'wss://https://onrender.com'
+  );
   const socket = new WebSocket(`${wsBase}/ws/tracking/`);
 
   socket.onopen = () => {

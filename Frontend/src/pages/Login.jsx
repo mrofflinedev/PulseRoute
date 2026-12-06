@@ -29,7 +29,7 @@ export default function Login() {
       else navigate('/dispatcher');
     } catch (err) {
       if (!err.response) {
-        setError('Cannot reach Django server. Ensure Daphne is running on .1:8000');
+        setError('Server is waking up or unreachable. Please wait 20 seconds and click Sign in again.');
       } else if (err.response.status === 401) {
         setError('Invalid staff username or password. Select an operational role below.');
       } else {
