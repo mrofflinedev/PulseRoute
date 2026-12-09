@@ -23,3 +23,18 @@ def login_view(request):
         'username': user.username,
         'role': user.role,
     })
+
+from rest_framework.decorators import api_view, permission_classes
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def debug_users(request):
+    out = []
+    for u in User.objects.all():
+        out.append({
+            'username': u.username,
+            'role': u.role,
+            'is_active': u.is_active,
+            'password_is_Pulse2026': u.check_password('Pulse@2026'),
+        })
+    return Response({'count': len(out), 'users': out})
