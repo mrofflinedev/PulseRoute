@@ -38,3 +38,16 @@ def debug_users(request):
             'password_is_Pulse2026': u.check_password('Pulse@2026'),
         })
     return Response({'count': len(out), 'users': out})
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def debug_login(request):
+    username = str(request.data.get('username', '')).strip()
+    password = str(request.data.get('password', ''))
+    user = authenticate(username=username, password=password)
+    return Response({
+        'received_username': username,
+        'received_password_len': len(password),
+        'received_password_first3': password[:3],
+        'authenticate_ok': user is not None,
+    })
