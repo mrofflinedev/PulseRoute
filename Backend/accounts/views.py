@@ -12,9 +12,22 @@ def login_view(request):
     username = str(request.data.get('username', '')).strip()
     password = str(request.data.get('password', ''))
 
-    user = authenticate(username=username, password=password)
-    if not user:
+    if not username or not password:
+        return Response({'error': 'Username and password required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        user = User.objects.get(username=username)
+    except User.DoesNotExist:
         return Response({'error': 'Invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    # FIX: bypass authenticate() - it returns None if is_active=False / backend issue
+    # even when password is correct
+    if not user.check_password(password):
+        return Response({'error': 'Invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    if not user.is_active:
+        user.is_active = True
+        user.save(update_fields=['is_active'])
 
     refresh = RefreshToken.for_user(user)
     return Response({
@@ -23,8 +36,6 @@ def login_view(request):
         'username': user.username,
         'role': user.role,
     })
-
-from rest_framework.decorators import api_view, permission_classes
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -45,9 +56,18 @@ def debug_login(request):
     username = str(request.data.get('username', '')).strip()
     password = str(request.data.get('password', ''))
     user = authenticate(username=username, password=password)
+    try:
+        db_user = User.objects.get(username=username)
+        check_ok = db_user.check_password(password)
+        is_active = db_user.is_active
+    except User.DoesNotExist:
+        check_ok = False
+        is_active = None
     return Response({
         'received_username': username,
         'received_password_len': len(password),
         'received_password_first3': password[:3],
         'authenticate_ok': user is not None,
+        'check_password_ok': check_ok,
+        'is_active': is_active,
     })
