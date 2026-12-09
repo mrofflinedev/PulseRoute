@@ -12,26 +12,6 @@
 * **Clinical Audit & Handover Log (`/activity-log`):** Timestamped regional dispatch ledger, fleet readiness roster, low-ICU divert watch, and one-click **CSV shift report export**.
 * **Real-Time WebSockets & Audio Alerts:** Powered by **Django Channels**, **Daphne (ASGI)**, and **Redis**, with Web Audio API hospital monitor emergency chimes and responsive mobile drawer navigation.
 
----
-
-## System Architecture
-
-```text
-[React + Vite + Leaflet UI]  ──(HTTP / WS)──▶  [Nginx Reverse Proxy :3000]
-                                                        │
-                                       ┌────────────────┴────────────────┐
-                                       ▼                                 ▼
-                         [Django REST + Daphne :8000]       [Redis Channel Layer :6379]
-                                       │
-                                       ▼
-                              [SQLite / PostgreSQL]
-```
-
-* **Frontend:** React 19, Vite, Bootstrap 5, Leaflet (`react-leaflet`), Lucide Icons, Web Audio API
-* **Backend:** Python 3.12, Django 6.1, Django REST Framework, SimpleJWT, Django Channels, Daphne
-* **Infrastructure:** Docker, Docker Compose, Nginx, Redis 7
-
----
 
 ## Quick Start with Docker (Recommended)
 
