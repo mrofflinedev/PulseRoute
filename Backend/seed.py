@@ -11,22 +11,32 @@ from dispatch.models import Ambulance
 # 1. Create Demo Accounts
 dispatcher, _ = User.objects.get_or_create(
     username='dispatch_admin',
-    defaults={'role': 'DISPATCHER', 'is_staff': True, 'is_superuser': True}
+    defaults={'role': 'DISPATCHER', 'is_staff': True, 'is_superuser': True, 'is_active': True}
 )
+dispatcher.role = 'DISPATCHER'
+dispatcher.is_staff = True
+dispatcher.is_superuser = True
+dispatcher.is_active = True
 dispatcher.set_password('Pulse@2026')
 dispatcher.save()
 
 paramedic, _ = User.objects.get_or_create(
     username='paramedic_01',
-    defaults={'role': 'PARAMEDIC'}
+    defaults={'role': 'PARAMEDIC', 'is_staff': True, 'is_active': True}
 )
+paramedic.role = 'PARAMEDIC'
+paramedic.is_staff = True
+paramedic.is_active = True
 paramedic.set_password('Pulse@2026')
 paramedic.save()
 
 er_staff, _ = User.objects.get_or_create(
     username='er_homabay',
-    defaults={'role': 'HOSPITAL_ADMIN'}
+    defaults={'role': 'HOSPITAL_ADMIN', 'is_staff': True, 'is_active': True}
 )
+er_staff.role = 'HOSPITAL_ADMIN'
+er_staff.is_staff = True
+er_staff.is_active = True
 er_staff.set_password('Pulse@2026')
 er_staff.save()
 
