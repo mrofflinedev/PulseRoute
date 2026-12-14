@@ -12,6 +12,23 @@ DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'backend', '*']
 
+# Fix for Render: Render terminates HTTPS and forwards HTTP to Django.
+# Without this, Django thinks admin login is CSRF attack.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://pulseroute-api-aju7.onrender.com",
+    "https://mrofflinedev.me",
+    "https://www.mrofflinedev.me",
+]
+
+# Allow frontend to send cookies / auth headers cross-site
+CORS_ALLOW_CREDENTIALS = True
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SECURE = False
+SESSION_COOKIE_SECURE = False
+
 INSTALLED_APPS = [
     'daphne',
     'channels',
